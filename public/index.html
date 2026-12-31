@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>CLAIA — Personal Shopper IA</title>
+<title>WHOLOOK — Personal Shopper IA</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -125,7 +125,7 @@ body{font-family:'Jost',sans-serif;background:var(--cr);color:var(--ch)}
 <body>
 
 <nav class="nav">
-  <div class="logo" id="logo">CLAI<em>A</em></div>
+  <div class="logo" id="logo">WHO<em>LOOK</em></div>
   <div style="display:flex">
     <button class="nt on" id="nt-d">Découvrir</button>
     <button class="nt" id="nt-v">Recherche visuelle</button>
@@ -355,7 +355,7 @@ var I = {
   "p_basket_blanc": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/basket-white-essai-claia.jpg",
   "p_basket_rouge": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/basket-red-essai-claia.jpg",
   "p_basket_marron": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/basket-marron-essai-claia.jpg",
-  "p_veja": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/veja-basket-demo-cleed.jpg",
+  "p_veja": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/veja-basket-demo-cleed_1.jpg",
   "p_veste_cloutee": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/blazer-femme-cleed-demo.jpg",
   "p_jean_brode": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/jean-essai-claia.jpg",
   "p_heels": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/heels-demo-cleed.jpg",
@@ -400,9 +400,9 @@ var I = {
   "p_blouse_lin":          "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/blouse-lin-sandro.jpg",
   "p_short_raye":          "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/short-raye-bleu-sandro.jpg",
   "p_short_marine_strass": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/short-court-bleu-marine-sandro.jpg",
-  "p_pantalon_ivoire":     "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/pantalon-satine-beige-sandro.jpg",
-  "p_pantalon_floral":     "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/pantalon-imprime-jaune-rouge-sandro.jpg",
-  "p_pantalon_clair":      "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/pantalon-clair-sandro.jpg",
+  "p_pantalon_ivoire":     "img/pantalon-ivoire.jpg",
+  "p_pantalon_floral":     "img/pantalon-fleuri.jpg",
+  "p_pantalon_clair":      "img/pantalon-creme.jpg",
   "p_pantalon_bleu_ciel":  "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/pantalon-bleu-ciel-sandro.jpg",
   "p_jupe_longue_noire":   "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/jupe-longue-fantaisie-sandro.jpg",
   "p_jupe_longue_blanche": "https://raw.githubusercontent.com/bnmarty2-create/claia/main/images/jupe-longue-blanche-sandro.jpg",
@@ -834,7 +834,7 @@ function claudeSearch(query){
   // Show loading state with spinner
   showTab("r");
   var badge = document.getElementById("r-badge");
-  if(badge) badge.textContent = "CLAIA analyse votre demande...";
+  if(badge) badge.textContent = "WHOLOOK analyse votre demande...";
 
   // Hide mannequin image and show spinner
   var mannImg = document.getElementById("mann-img");
@@ -849,7 +849,7 @@ function claudeSearch(query){
     spinner.innerHTML = [
       "<div style='display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:16px;'>",
       "<div style='width:48px;height:48px;border:3px solid #e0e0e0;border-top:3px solid #111;border-radius:50%;animation:claia-spin 0.8s linear infinite;'></div>",
-      "<div style='font-size:13px;color:#888;letter-spacing:0.05em;'>CLAIA recherche...</div>",
+      "<div style='font-size:13px;color:#888;letter-spacing:0.05em;'>WHOLOOK recherche...</div>",
       "</div>"
     ].join("");
     mannContainer.appendChild(spinner);
@@ -1076,7 +1076,7 @@ function claudeSearch(query){
     "- Morphologie: "+morphLabel+"\n"+
     "- Budget maximum: "+budgetVal+"EUR\n\n";
 
-  var prompt = "Tu es CLAIA, personal shopper expert pour Sandro Paris.\n"+
+  var prompt = "Tu es WHOLOOK, personal shopper expert pour Sandro Paris.\n"+
     "REGLE ABSOLUE: La requete (ci-dessous) est LA PRIORITE MAXIMALE. Le profil utilisatrice est un contexte complementaire - utilise-le pour affiner si la requete est ambigue, mais la requete prime toujours.\n"+
     "Ta mission: recommander les tenues les PLUS ADAPTEES a la demande en tenant compte du style ET de la praticite.\n\n"+
     userContext+"DEMANDE: \""+query+"\"\n\n"+
@@ -1119,9 +1119,10 @@ function claudeSearch(query){
       if(badge) badge.textContent="Recherche classique";
       return;
     }
-    var text = data.content && data.content[0] && data.content[0].text;
+    var block = (data.content||[]).find(function(b){return b.type==="text";});
+    var text = block && block.text;
     if(!text) throw new Error("No response");
-    text = text.replace(/```json|```/g,"").trim();
+    text = text.slice(text.indexOf("{"), text.lastIndexOf("}")+1);
     var parsed = JSON.parse(text);
     if(parsed.ranking && parsed.ranking.length>0){
       claudeRanking = parsed.ranking;
@@ -1161,7 +1162,7 @@ function applyClaudeRanking(){
   S.sel={top:0,bot:0,sho:0};
   S.lastKey="top";
   document.getElementById("ctx-txt").innerHTML=
-    "<strong>CLAIA</strong> \u2014 "+claudeExplanation;
+    "<strong>WHOLOOK</strong> \u2014 "+claudeExplanation;
   document.getElementById("r-badge").textContent="S\u00E9lection IA pour vous";
   document.getElementById("r-name").textContent=best.name;
   document.getElementById("r-sub").textContent=best.sub;
