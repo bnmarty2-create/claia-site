@@ -4,7 +4,7 @@ const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
 
 const reply = (statusCode, data) => ({
   statusCode,
-  headers: { "Content-Type": "application/json" },
+  headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   body: JSON.stringify(data)
 });
 
@@ -17,11 +17,13 @@ exports.handler = async function (event) {
   let origin = "";
   try { origin = new URL(h.origin || h.referer || "").host; } catch (e) {}
   if (!origin || origin !== h.host) return reply(403, { error: { message: "Origine refusée" } });
-  if ((event.body || "").length > 40000) return reply(413, { error: { message: "Requête trop longue" } });
+  if ((event.body || "").length > 16000) return reply(413, { error: { message: "Requête trop longue" } });
+
+  let prompt;
+  try { prompt = JSON.parse(event.body).prompt; } catch (e) {}
+  if (typeof prompt !== "string" || !prompt.trim()) return reply(400, { error: { message: "Requête invalide" } });
 
   try {
-    const { messages } = JSON.parse(event.body);
-    if (!Array.isArray(messages) || messages.length !== 1) return reply(400, { error: { message: "Requête invalide" } });
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -29,11 +31,16 @@ exports.handler = async function (event) {
         "x-api-key": process.env.ANTHROPIC_API_KEY,
         "anthropic-version": "2023-06-01"
       },
-      // max_tokens large : les modèles récents peuvent réfléchir avant de répondre
-      body: JSON.stringify({ model: MODEL, max_tokens: 4000, messages })
+      // Réflexion coupée et réponse courte : plus rapide et moins cher
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 700,
+        thinking: { type: "disabled" },
+        messages: [{ role: "user", content: prompt }]
+      })
     });
     return reply(response.status, await response.json());
   } catch (err) {
-    return reply(500, { error: { message: err.message } });
+    return reply(502, { error: { message: err.message } });
   }
 };
