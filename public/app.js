@@ -4,7 +4,6 @@ var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){r
 var im=function(k){return "img/"+k+".webp"};
 var MODELS={lou:["Lou",167,40],sam:["Sam",174,38],maya:["Maya",178,36],alix:["Alix",168,48],noa:["Noa",157,36]};
 var MULTI=23; // seul look photographié sur les 5 mannequins
-var SWAP5={"0:1":"v-h1","0:2":"v-h2","0:3":"v-h3","1:1":"v-b1","1:2":"v-b2","1:3":"v-b3","2:1":"v-s1","2:2":"v-s2","2:3":"v-s3"};
 var MAXB=600;
 var S={model:"maya",budget:MAXB,occ:"all",styles:[],avoid:[],size:36};
 var bag=[],result=null,sel={},openSwap=null,job=0;
@@ -105,27 +104,42 @@ function search(q){
 }
 /* ---------- look ---------- */
 function reset(){sel={};openSwap=null}
-function pieces(l){return l.p.map(function(a,i){return a[sel[i]||0]})}
-function photo(l){
- if(l.id===MULTI)return im("polo-"+S.model);
- var ks=Object.keys(sel).filter(function(i){return sel[i]});
- if(l.id===5&&ks.length===1){var k=SWAP5[ks[0]+":"+sel[ks[0]]];if(k)return im(k)}
- return im(l.img);
+/* sel[i] = clé de la pièce choisie à la place de la pièce i */
+function pieces(l){return l.p.map(function(a,i){return sel[i]||a[0]})}
+var swapped=function(){return Object.keys(sel).length>0};
+var DUO=[18,20]; // robes : seules les chaussures changent
+function src(l){return l.img.slice(5)}
+function layers(l,ps){
+ var o=src(l),n=l.p.length-1,duo=DUO.indexOf(l.id)>=0;
+ var u=ps[0]===l.p[0][0]?o:LY.u[ps[0]],b=duo||(ps[1]===l.p[1][0]&&o!=="t5"&&(LY.g[u]||{})[o]!==undefined)?o:LY.l[ps[1]],s=LY.s[ps[n]];
+ if(!s||!b||(!duo&&!u))return null;
+ if(!duo&&(!LY.g[u]||LY.g[u][b]===undefined))return null;
+ if(LY.bare[b]){if(LY.bare[b]!==s)return null;s=null} // jambes nues : les chaussures sont dans le calque du bas
+ if(b==="t6"){if(s!=="white"&&s!=="wedge")return null;s+="-long"}
+ return {u:duo?null:u,l:b,s:s,dy:duo?0:LY.g[u][b]};
 }
-function photoNote(l){
- var ks=Object.keys(sel).filter(function(i){return sel[i]});
- if(ks.length&&!(l.id===5&&ks.length===1))return "The photo shows the original look, before your swap.";
- return "";
+function options(l,i){
+ var ps=pieces(l),n=l.p.length-1;
+ if(DUO.indexOf(l.id)>=0&&i!==n)return [];
+ var all=i===n?LY.s:i===0?LY.u:LY.l,near=LOOKS.filter(function(o){return o.occ===l.occ}).concat(LOOKS).map(function(o){return o.p[i===n?o.p.length-1:i][0]});
+ return l.p[i].concat(near).filter(function(k,x,a){return a.indexOf(k)===x&&all[k]&&k!==ps[i]&&(k===l.p[i][0]||!banned(k))}).filter(function(k){var t=ps.slice();t[i]=k;return layers(l,t)}).slice(0,6);
 }
+function photo(l){return l.id===MULTI?im("polo-"+S.model):im(l.img)}
+function picture(l){
+ var y=swapped()&&layers(l,pieces(l));
+ if(!y)return '<img src="'+photo(l)+'" alt="'+esc(l.name)+'">';
+ return '<div class="stack" role="img" aria-label="'+esc(l.name)+', with your swap">'+(y.s?'<img src="'+im("s-"+y.s)+'" alt="">':"")+'<img src="'+im("l-"+y.l)+'" alt="" style="transform:translateY(-'+(y.dy/11.68).toFixed(2)+'%)">'+(y.u?'<img src="'+im("u-"+y.u)+'" alt="">':"")+"</div>";
+}
+function photoNote(l){return swapped()&&l.id===MULTI&&S.model!=="maya"?"Swaps are shown on Maya in this prototype.":""}
 var modelLine=function(k){var m=MODELS[k];return "Shown on <b>"+m[0]+"</b>, "+m[1]+" cm, wears a "+m[2]};
 function lookCard(l,why,title){
  var ps=pieces(l),n=photoNote(l),sum=ps.reduce(function(s,k){return s+P[k].e},0);
- var strip=l.id===MULTI?'<div class="strip">'+Object.keys(MODELS).map(function(k){return '<button data-model="'+k+'" class="'+(k===S.model?"on":"")+'" aria-label="See it on '+MODELS[k][0]+'"><img src="'+im("face-"+k)+'" alt=""></button>'}).join("")+"</div>":"";
- return '<div class="lk"><div class="pic"><img src="'+photo(l)+'" alt="'+esc(l.name)+'">'+strip+'</div><div class="pn"><h2>'+esc(title||l.name)+'</h2><p class="why">'+esc(why||(l.p.length===2?"Two":"Three")+" pieces that work together.")+"</p>"+
+ var strip=l.id===MULTI&&!swapped()?'<div class="strip">'+Object.keys(MODELS).map(function(k){return '<button data-model="'+k+'" class="'+(k===S.model?"on":"")+'" aria-label="See it on '+MODELS[k][0]+'"><img src="'+im("face-"+k)+'" alt=""></button>'}).join("")+"</div>":"";
+ return '<div class="lk"><div class="pic">'+picture(l)+strip+'</div><div class="pn"><h2>'+esc(title||l.name)+'</h2><p class="why">'+esc(why||(l.p.length===2?"Two":"Three")+" pieces that work together.")+"</p>"+
  ps.map(function(k,i){
-  var alt=l.p[i].map(function(x,j){return [x,j]}).filter(function(x){return x[1]!==(sel[i]||0)&&!banned(x[0])});
+  var alt=options(l,i);
   return '<div class="pc"><img src="'+im(k)+'" alt=""><div>'+P[k].n+'<div class="a">'+(alt.length?'<button data-swap="'+i+'" aria-expanded="'+(openSwap===i)+'">Swap</button>':"")+'<button data-add="'+k+'">Add</button></div></div><span>€'+P[k].e+"</span></div>"+
-  (openSwap===i?'<div class="sw">'+alt.map(function(x){return '<button data-pick="'+i+":"+x[1]+'"><img src="'+im(x[0])+'" alt="">'+P[x[0]].n+"<br>€"+P[x[0]].e+"</button>"}).join("")+"</div>":"")}).join("")+
+  (openSwap===i?'<div class="sw">'+alt.map(function(x){return '<button data-pick="'+i+":"+x+'"><img src="'+im(x)+'" alt="">'+P[x].n+"<br>€"+P[x].e+"</button>"}).join("")+"</div>":"")}).join("")+
  (n?'<p class="sm mut">'+n+"</p>":"")+
  '<div class="tot"><span>The whole look</span><span>€'+sum+'</span></div><div class="szr"><span>Size</span>'+sizes()+'</div><button class="buy" data-whole="'+l.id+'">Add the whole look</button></div></div>';
 }
@@ -160,7 +174,7 @@ function home(){
  '<section class="block"><h2>New in</h2><div class="grid">'+["p-cardigan-bleu","p-blazer-marron","p-jean-delave","p-pantalon-jaune","p-chemise-beige","p-blouson-denim","p-robe-paisley-bleue","p-polo-vert","p-escarpin-dore","p-jupe-noire"].map(tile).join("")+"</div></section>";
 }
 function shop(cat){
- var sh=["sneakers","heels","loafers"],ks=Object.keys(P).filter(function(k){return (sh.indexOf(P[k].t)>=0)===(cat==="shoes")&&LOOKS.some(function(l){return l.p.some(function(a){return a.indexOf(k)>=0})})});
+ var sh=["sneakers","heels","loafers"],ks=Object.keys(P).filter(function(k){return (sh.indexOf(P[k].t)>=0)===(cat==="shoes")&&LOOKS.some(function(l){return l.p.some(function(a){return a[0]===k})})});
  $("main").innerHTML='<section class="block"><h2>'+(cat==="shoes"?"Shoes":"Clothing")+'</h2><div class="grid">'+ks.map(tile).join("")+"</div></section>";
 }
 var ICONS=[["The Devil Wears Prada","Andy Sachs",1],["Breakfast at Tiffany’s","Holly Golightly",1],["Breathless","Patricia Franchini",9],["Succession","Siobhan Roy",27],["Saltburn","Venetia Catton",13],["Emily in Paris","Sylvie Grateau",5],["The Great Gatsby","Daisy Buchanan",24],["Pulp Fiction","Mia Wallace",17],["Call Me by Your Name","Elio Perlman",13],["Tulum, boho luxe","The traveller",18],["Gossip Girl","Blair Waldorf",24],["Midsommar","Dani Ardor",16],["Sex Education","Maeve Wiley",15],["And God Created Woman","Juliette",12],["Clueless","Cher Horowitz",20]];
@@ -236,6 +250,7 @@ function photoSearch(file){
 function alert2(t){$("main").innerHTML='<section class="block"><h2>'+esc(t)+'</h2><p style="margin-top:12px"><a class="lnk" href="#home">Back to the store</a></p></section>'}
 /* ---------- bulle ---------- */
 function say(html,c){var d=document.createElement("div");d.className=c||"";d.innerHTML=html;$("log").appendChild(d);$("log").scrollTop=1e6;return d}
+function currentLook(){var h=location.hash.slice(1).split("/");return h[0]==="look"?look(h[1]):look(result.cur)}
 function current(){var h=location.hash.slice(1).split("/");return h[0]==="look"?look(h[1]):h[0]==="results"&&result&&result.cur?look(result.cur):null}
 function arrives(){var d=new Date(),n=1;while(n){d.setDate(d.getDate()+1);if(d.getDay())n--}return d}
 function lookLine(l){var here=l===current(),ks=here?pieces(l):l.p.map(function(a){return a[0]});return '<div class="lc"><img src="'+(l.id===MULTI?im("polo-"+S.model):im(l.img))+'" alt=""><div><b>'+esc(l.name)+"</b><br>€"+ks.reduce(function(s,k){return s+P[k].e},0)+'<br><button class="lnk sm" data-look="'+l.id+'">See the look</button><button class="buy" data-ks="'+ks.join(",")+'">Add the whole look</button></div></div>'}
@@ -277,16 +292,13 @@ document.addEventListener("click",function(e){
  else if(t.hasAttribute("data-panel"))openPanel();
  else if(v=g("q"))search(v);
  else if(v=g("swap")){openSwap=openSwap===+v?null:+v;redraw()}
- else if(v=g("pick")){v=v.split(":");sel[v[0]]=+v[1];openSwap=null;redraw()}
+ else if(v=g("pick")){v=v.split(":");var cl=currentLook();if(cl.p[v[0]][0]===v[1])delete sel[v[0]];else sel[v[0]]=v[1];openSwap=null;redraw()}
  else if(v=g("add"))add([v],t);
  else if(v=g("whole"))add(pieces(look(v)),t);
  else if(v=g("ks"))add(v.split(","),t);
  else if(v=g("picklook")){if(location.hash==="#results"){result.cur=+v;reset();results();scrollTo(0,0)}else location.hash="#look/"+v}
  else if(v=g("look")){S.from="";if(innerWidth<760)$("chat").hidden=true;location.hash="#look/"+v}
- else if(v=g("prod")){var l=LOOKS.find(function(l){return l.p.some(function(a){return a[0]===v})}),idx=null;
-  if(!l){l=LOOKS.find(function(l){return l.p.some(function(a){return a.indexOf(v)>=0})})}
-  S.from="Complete the look";location.hash="#look/"+l.id;
-  if(l.p.every(function(a){return a[0]!==v}))setTimeout(function(){l.p.forEach(function(a,i){if(a.indexOf(v)>0)sel[i]=a.indexOf(v)});redraw()},30)}
+ else if(v=g("prod")){var l=LOOKS.find(function(l){return l.p.some(function(a){return a[0]===v})});S.from="Complete the look";location.hash="#look/"+l.id}
  else if(v=g("icon")){S.from="Inspired by "+ICONS[v][0];location.hash="#look/"+ICONS[v][2]}
  else if(t.hasAttribute("data-bagx"))$("bag").hidden=true;
  else if(v=g("rm")){bag.splice(+v,1);drawBag()}

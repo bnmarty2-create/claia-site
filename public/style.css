@@ -88,3 +88,5 @@ footer{padding:22px 20px 34px;text-align:center;font-size:13px;color:var(--g);bo
  .grid{grid-template-columns:1fr 1fr}.lk{grid-template-columns:1fr}.pn{padding:18px}.side{grid-template-columns:1fr 1fr}.shown{margin-left:0;width:100%}
  .hero{height:46vh;background-position:78% 30%}#bubble{right:14px;bottom:14px;width:56px;height:56px}.chat{right:16px;bottom:80px}}
 @media(prefers-reduced-motion:reduce){.eyes{animation:none}}
+.stack{position:relative;width:100%;aspect-ratio:3/4;overflow:hidden}.pic .stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;aspect-ratio:auto}
+.stack{animation:in .25s ease-out}@keyframes in{from{opacity:.35}}
