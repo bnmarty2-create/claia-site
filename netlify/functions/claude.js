@@ -8,6 +8,17 @@ const reply = (statusCode, data) => ({
   body: JSON.stringify(data)
 });
 
+// Site public : au plus 20 recherches par visiteur toutes les 10 minutes (compteur en mémoire)
+const seen = new Map();
+function tooMany(ip) {
+  const now = Date.now();
+  if (seen.size > 5000) seen.clear();
+  const t = (seen.get(ip) || []).filter((x) => now - x < 600000);
+  t.push(now);
+  seen.set(ip, t);
+  return t.length > 20;
+}
+
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") return reply(405, { error: { message: "Method Not Allowed" } });
   if (!process.env.ANTHROPIC_API_KEY) return reply(500, { error: { message: "ANTHROPIC_API_KEY manquante dans Netlify" } });
@@ -22,6 +33,8 @@ exports.handler = async function (event) {
   let prompt;
   try { prompt = JSON.parse(event.body).prompt; } catch (e) {}
   if (typeof prompt !== "string" || !prompt.trim()) return reply(400, { error: { message: "Requête invalide" } });
+
+  if (tooMany(h["x-nf-client-connection-ip"] || "?")) return reply(429, { error: { message: "Trop de recherches, réessayez dans 10 minutes" } });
 
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
