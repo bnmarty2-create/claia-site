@@ -135,7 +135,7 @@ var modelLine=function(k){var m=MODELS[k];return "Shown on <b>"+m[0]+"</b>, "+m[
 function lookCard(l,why,title){
  var ps=pieces(l),n=photoNote(l),sum=ps.reduce(function(s,k){return s+P[k].e},0);
  var strip=l.id===MULTI&&!swapped()?'<div class="strip">'+Object.keys(MODELS).map(function(k){return '<button data-model="'+k+'" class="'+(k===S.model?"on":"")+'" aria-label="See it on '+MODELS[k][0]+'"><img src="'+im("face-"+k)+'" alt=""></button>'}).join("")+"</div>":"";
- return '<div class="lk"><div class="pic">'+picture(l)+strip+'</div><div class="pn"><h2>'+esc(title||l.name)+'</h2><p class="why">'+esc(why||(l.p.length===2?"Two":"Three")+" pieces that work together.")+"</p>"+
+ return '<div class="lk"><div class="pic">'+picture(l)+strip+'</div><div class="pn"><h2>'+esc(title||l.name)+'</h2><p class="why">'+esc((swapped()?"Your own version, with the pieces you picked.":why)||(l.p.length===2?"Two":"Three")+" pieces that work together.")+"</p>"+
  ps.map(function(k,i){
   var alt=options(l,i);
   return '<div class="pc"><img src="'+im(k)+'" alt=""><div>'+P[k].n+'<div class="a">'+(alt.length?'<button data-swap="'+i+'" aria-expanded="'+(openSwap===i)+'">Swap</button>':"")+'<button data-add="'+k+'">Add</button></div></div><span>€'+P[k].e+"</span></div>"+
